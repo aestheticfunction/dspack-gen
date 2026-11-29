@@ -1,3 +1,18 @@
+## 0.7.0 — 2026-11-29
+
+A2UI 1.0 support in the pipeline, on `@aestheticfunction/dspack-emit` 0.9.0. 0.9.1 stays the default and its outputs and
+goldens are unchanged. This release covers emission and validation; rendering and AG-UI interoperability are not part
+of this package.
+
+- **Version-true emitter gates** (`run/emitter-gates.ts`): every requested A2UI catalog is gated (A1, A2); the emitted
+  messages are gated as instances (A3) only against the catalog of the protocol version they declare. A missing,
+  unknown or mixed version is refused. Each validation entry states `instancesGated` (additive in report v1 and its
+  schema); a gate that did not run is never reported as passed.
+- **Opt-in 1.0 messages**: `runPipeline({ a2uiMessageVersion: "1.0" })` emits the surface in A2UI 1.0 through
+  dspack-emit's dialect. The default is 0.9.1.
+- **Dependency**: `@aestheticfunction/dspack-emit` `^0.9.0` (conformant 1.0 catalogs and messages).
+- The shared theme compiler (`./theme`) and every public export are unchanged.
+
 ## 0.6.0 — unreleased
 
 - **The deterministic theme compiler graduates here** (`@aestheticfunction/dspack-gen/theme`, docs/theme.md):
