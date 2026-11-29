@@ -17,7 +17,9 @@ no guarantees.
   - surface gates: `S1` (surface-schema) / `S2` (contract-vocabulary) / `S3` (governance),
     each `PASS` | `FAIL` | `SKIPPED`, independently reported per attempt.
   - emitter gates: `A1` (schema-compile + no-external-ref) / `A2` (catalog-shape) /
-    `A3` (instance), per emitted A2UI version.
+    `A3` (instance), per emitted A2UI version. Every version's catalog is gated (A1, A2); the
+    emitted messages are gated as instances (A3) only against the catalog of the protocol version
+    they declare, and `instancesGated` says which entry that was (additive in v1).
   - findings carry both severity faces: `requirement` (`must`|`should`, contract-facing
     RFC 2119) and `level` (`error`|`warn`, tool-facing).
 - **One findings object, two serializations (ADR-7):** `attempts[].findings` is embedded
