@@ -58,6 +58,11 @@ export interface RunOptions {
   /** A2UI versions to validate the emitted surface against. */
   a2uiVersions?: A2uiVersion[];
   /**
+   * The A2UI protocol version the surface's messages are emitted in (dspack-emit >= 0.9): "0.9.1", the default, or
+   * "1.0". The messages are gated as instances against that version's catalog; every requested catalog is gated.
+   */
+  a2uiMessageVersion?: A2uiVersion;
+  /**
    * Emission target (PR-21). Default "a2ui" — byte-identical behavior for
    * existing callers. "json-render" emits via emitJsonRenderSpec against the
    * contract-generated catalog model (empty profile — the asymmetry
@@ -291,7 +296,10 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
       // as an A3 rejection).
       let emission: EmitSurfaceResult;
       try {
-        emission = emitSurface(surface, doc, options.emitProfile ? { profile: options.emitProfile } : {});
+        emission = emitSurface(surface, doc, {
+          ...(options.emitProfile ? { profile: options.emitProfile } : {}),
+          ...(options.a2uiMessageVersion ? { a2uiVersion: options.a2uiMessageVersion } : {}),
+        });
       } catch (error) {
         if (error instanceof EmitSurfaceError) {
           attempts[attempts.length - 1].representability = { pass: false, refusal: error.message };
