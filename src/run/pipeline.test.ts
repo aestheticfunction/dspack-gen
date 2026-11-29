@@ -83,12 +83,14 @@ describe("repair path (the flagship trail)", async () => {
     expect(adapter.requests[1].messages.at(-1)!.content).toBe(result.report.repairMessages[0]);
   });
 
-  it("emits and passes A1–A3 for both A2UI versions", () => {
+  it("emits and passes the gates for both A2UI versions: A1–A3 at the messages' own version, A1–A2 for the other catalog", () => {
     const validations = result.report.emitted!.validations;
     expect(validations.map((v) => v.a2uiVersion)).toEqual(["0.9.1", "1.0"]);
-    for (const validation of validations) {
-      expect(validation.gates.map((g) => `${g.gate}:${g.pass}`)).toEqual(["A1:true", "A2:true", "A3:true"]);
-    }
+    // The emitted messages are 0.9 (dspack-emit 0.8): gated as instances at 0.9.1; the 1.0 catalog is gated as a
+    // catalog (emitter-gates.ts).
+    expect(validations.map((v) => v.instancesGated)).toEqual([true, false]);
+    expect(validations[0]!.gates.map((g) => `${g.gate}:${g.pass}`)).toEqual(["A1:true", "A2:true", "A3:true"]);
+    expect(validations[1]!.gates.map((g) => `${g.gate}:${g.pass}`)).toEqual(["A1:true", "A2:true"]);
     expect(result.surfaceMessages).toBeDefined();
   });
 
@@ -218,5 +220,27 @@ describe("failure paths are first-class artifacts", () => {
     expect(result.exitCode).toBe(1);
     expect(result.report.attempts[0].adapterError).toMatch(/not valid JSON/);
     expect(validateReport(JSON.parse(JSON.stringify(result.report)))).toBe(true);
+  });
+});
+
+describe("pipeline: 1.0 messages (a2uiMessageVersion, dspack-emit >= 0.9)", () => {
+  it("emits 1.0, gates the instances at 1.0, and gates the 0.9.1 catalog as a catalog", async () => {
+    const adapter = new ScriptedAdapter([{ output: violatingF1 }, { output: workedExample }]);
+    const r = await runPipeline({ ...baseOptions, adapter, a2uiMessageVersion: "1.0" });
+    expect(r.report.outcome).toBe("passed");
+    const messages = (r.surfaceMessages as { messages: Array<{ version: string; createSurface?: Record<string, unknown> }> }).messages;
+    expect(new Set(messages.map((m) => m.version))).toEqual(new Set(["1.0"]));
+    expect(messages[0]!.createSurface!.theme).toBeUndefined();
+    const v = r.report.emitted!.validations;
+    expect(v.map((x) => [x.a2uiVersion, x.instancesGated, x.gates.map((g) => `${g.gate}:${g.pass}`).join(",")])).toEqual([
+      ["0.9.1", false, "A1:true,A2:true"],
+      ["1.0", true, "A1:true,A2:true,A3:true"],
+    ]);
+  });
+
+  it("the default stays 0.9.1", async () => {
+    const adapter = new ScriptedAdapter([{ output: violatingF1 }, { output: workedExample }]);
+    const r = await runPipeline({ ...baseOptions, adapter });
+    expect(new Set((r.surfaceMessages as { messages: Array<{ version: string }> }).messages.map((m) => m.version))).toEqual(new Set(["v0.9"]));
   });
 });

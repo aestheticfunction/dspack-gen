@@ -45,12 +45,15 @@ test("prompt → violation → repair → validated output → render → audit 
   await expect(clean).toContainText("rule.alertdialog-requires-cancel");
   await expect(clean).toContainText("verified by the governance linter");
 
-  // Emitter gates A1–A3, both A2UI versions.
+  // Emitter gates. Both A2UI versions' catalogs pass A1 and A2; the emitted messages are 0.9 and pass the instance
+  // gate A3 at 0.9.1, their own version. At 1.0 they are not gated as instances (a 0.9 message is not a 1.0
+  // instance). A demo that shows the instance gate there must say so, never PASS.
   for (const version of ["0.9.1", "1.0"]) {
-    for (const gate of ["A1", "A2", "A3"]) {
-      await expect(page.getByTestId(`gate-${gate}-${version}`)).toContainText("PASS");
-    }
+    for (const gate of ["A1", "A2"]) await expect(page.getByTestId(`gate-${gate}-${version}`)).toContainText("PASS");
   }
+  await expect(page.getByTestId("gate-A3-0.9.1")).toContainText("PASS");
+  const a3at1 = page.getByTestId("gate-A3-1.0");
+  if ((await a3at1.count()) > 0) await expect(a3at1).toContainText("not gated");
 
   // Outcome + render: the AlertDialog trigger renders off the generated
   // catalog; clicking it opens the non-dismissible confirmation.
@@ -76,4 +79,6 @@ test("prompt → violation → repair → validated output → render → audit 
   expect(report.outcome).toBe("passed");
   expect(report.attempts.length).toBe(2);
   expect(report.repairMessages.length).toBe(1);
+  // The same, in the report: instances gated at their own version only; every catalog gated.
+  expect(report.emitted.validations.map((v: { a2uiVersion: string; instancesGated: boolean }) => [v.a2uiVersion, v.instancesGated])).toEqual([["0.9.1", true], ["1.0", false]]);
 });

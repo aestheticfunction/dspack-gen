@@ -45,6 +45,11 @@ export interface EmittedValidation {
   /** A2UI catalog version validated against (a2ui target only; absent for json-render). */
   a2uiVersion?: string;
   gates: EmitterGate[];
+  /**
+   * Additive in v1 (a2ui target): whether the emitted messages were gated as instances (A3) against this version's
+   * catalog. They are only for the protocol version they are in; every version's catalog gates (A1, A2) still run.
+   */
+  instancesGated?: boolean;
 }
 
 export interface AuditReportV1 {
