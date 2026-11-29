@@ -20,7 +20,6 @@ import {
   EmitJsonRenderError,
   emitSurface,
   EmitSurfaceError,
-  transform,
   type A2uiVersion,
   type DspackDoc,
   type DspackSurface,
@@ -31,6 +30,7 @@ import {
 import type { Contract } from "../core/contract.js";
 import { applicableRules, compileContext, type CompileOptions } from "../core/compiler.js";
 import { casualtyFreeView } from "./casualty-view.js";
+import { gateEmission } from "./emitter-gates.js";
 import { requireJoinIds } from "./join-id-view.js";
 import { lintSurface, type Finding, type GateReport } from "../core/lint/index.js";
 import { AdapterOutputError, type GenerateMessage, type GenerationAdapter } from "../adapters/types.js";
@@ -41,7 +41,6 @@ import {
   REPORT_VERSION,
   type AttemptRecord,
   type AuditReportV1,
-  type EmitterGate,
   type EmittedValidation,
   type Outcome,
 } from "../audit/report.js";
@@ -106,13 +105,6 @@ export interface RunResult {
   surface?: DspackSurface;
   surfaceMessages?: unknown;
 }
-
-/** Map the emitter's ajv gate names onto the architecture-wide A1/A2/A3. */
-const A_GATE: Record<string, "A1" | "A2" | "A3"> = {
-  "schema-compile + no-external-ref": "A1",
-  "catalog-shape": "A2",
-  instance: "A3",
-};
 
 /**
  * Refusal-class detection over the emitter's message text: one targeted hint
@@ -320,19 +312,14 @@ export async function runPipeline(options: RunOptions): Promise<RunResult> {
       }
       const { messages, warnings } = emission;
 
-      const validations: EmittedValidation[] = [];
-      let gatesPass = true;
-      for (const version of options.a2uiVersions ?? (["0.9.1", "1.0"] as A2uiVersion[])) {
-        const { validation } = transform(doc, version, { messages }, options.emitProfile);
-        const gates: EmitterGate[] = validation.gates.map((gate) => ({
-          gate: A_GATE[gate.name] ?? "A1",
-          name: gate.name,
-          pass: gate.pass,
-          errors: gate.errors,
-        }));
-        if (!validation.pass) gatesPass = false;
-        validations.push({ a2uiVersion: version, gates });
-      }
+      // Every version's catalog is gated; the messages, as instances, against their own protocol version only
+      // (emitter-gates.ts).
+      const { validations, pass: gatesPass } = gateEmission(
+        doc,
+        messages,
+        options.a2uiVersions ?? (["0.9.1", "1.0"] as A2uiVersion[]),
+        options.emitProfile,
+      );
 
       const emitted = { target: "a2ui" as const, surfaceMessages: { messages }, warnings, validations };
       emit({ type: "emitted", validations, warnings });

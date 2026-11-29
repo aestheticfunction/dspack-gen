@@ -348,6 +348,10 @@
                     }
                   }
                 }
+              },
+              "instancesGated": {
+                "type": "boolean",
+                "description": "Additive in v1 (a2ui target): whether the emitted messages were gated as instances (A3) against this version's catalog. They are only for the protocol version they are in; every version's catalog gates (A1, A2) still run."
               }
             }
           }
