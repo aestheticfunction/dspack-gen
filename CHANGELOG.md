@@ -1,3 +1,21 @@
+## 0.7.1 — 2026-12-12
+
+Dependency release: `@aestheticfunction/dspack-emit` `^0.10.0`. No generator code changes: the generation schema, the
+compiled context and prompts, the surface gates (S1–S3), the repair loop, the adapters, the theme compiler and every
+public export are as in 0.7.0.
+
+- **Why.** A consumer that passes its own profile to `runPipeline` is emitted and gated by the emitter this package
+  resolves, not the one the consumer installs beside it. dspack-emit 0.10.0 accepts profile routes that earlier
+  emitters refuse when loading the profile (a compound's own property routed to a structural slot, with a value map
+  and a default; a trigger's child Button's variant). With `^0.9.0` this package could not run such a profile at all.
+- **What changes for existing contracts.** Nothing: for the Astryx contract and the shadcn/ui v3 production contract as
+  published before that change, every pipeline output (model requests, gates, repair text, emitted messages, audit
+  reports) is byte-identical between dspack-emit 0.9.0 and 0.10.0.
+- **Regression coverage** (`src/run/emit-0.10-f2.test.ts`, `fixtures/f2`): the revised profile through the complete
+  pipeline, including declared confirm emphasis, the six Button variants, refusal of out-of-vocabulary and bound
+  values at the surface gates, the declared casualties, and a Spinner surface gated at A2UI 0.9.1 and at 1.0. The pack
+  test now also checks that the installed tarball resolves dspack-emit 0.10.
+
 ## 0.7.0 — 2026-11-29
 
 A2UI 1.0 support in the pipeline, on `@aestheticfunction/dspack-emit` 0.9.0. 0.9.1 stays the default and its outputs and

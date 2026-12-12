@@ -4,6 +4,7 @@
 # the tarball, and the adapter contract's runtime pieces work.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -46,3 +47,34 @@ echo "types smoke: OK (PipelineEvent in packed root types)"
 test -f node_modules/@aestheticfunction/dspack-gen/src/theme/index.d.ts || { echo "theme types missing"; exit 1; }
 test ! -e node_modules/@aestheticfunction/dspack-gen/src/theme/fixtures || { echo "theme fixtures were packed"; exit 1; }
 echo "theme smoke: OK (types packed, fixtures not)"
+
+# The installed tarball resolves one dspack-emit, at 0.10, and runs a profile that needs it through the whole
+# pipeline (fixtures/f2: the profile earlier emitters refuse when loading it). A consumer's own emitter is not
+# consulted here: this is the emitter the package brings.
+test "$(find node_modules -path '*/@aestheticfunction/dspack-emit/package.json' | wc -l)" -eq 1 \
+  || { echo "more than one dspack-emit in the packed install"; exit 1; }
+cat > f2.mjs <<'EOF'
+import { readFileSync } from "node:fs";
+import { runPipeline, ScriptedAdapter } from "@aestheticfunction/dspack-gen/browser";
+
+const emit = JSON.parse(readFileSync("node_modules/@aestheticfunction/dspack-emit/package.json", "utf8")).version;
+if (!/^0\.10\./.test(emit)) throw new Error(`packed install resolved dspack-emit ${emit}; expected 0.10.x`);
+const fixtures = process.argv[2];
+const contract = JSON.parse(readFileSync(`${fixtures}/shadcn-v3.dspack.json`, "utf8"));
+const profile = JSON.parse(readFileSync(`${fixtures}/shadcn-v3.profile.json`, "utf8"));
+const example = contract.examples.find((e) => e.id === "ex.delete-account-confirmation");
+const result = await runPipeline({
+  contract,
+  intent: example.intent,
+  prompt: "pack test",
+  emitProfile: profile,
+  adapter: new ScriptedAdapter([{ output: example.surface }]),
+});
+if (result.report.outcome !== "passed") throw new Error(`the F2 pair did not pass from the packed install: ${result.report.outcome}`);
+const dialog = result.surfaceMessages.messages
+  .flatMap((m) => m.updateComponents?.components ?? [])
+  .find((c) => c.component === "AlertDialog");
+if (dialog?.confirmVariant !== "destructive") throw new Error(`confirmVariant was ${dialog?.confirmVariant}`);
+console.log(`emitter smoke: OK (dspack-emit ${emit}; the F2 profile passes end to end from the packed install)`);
+EOF
+node f2.mjs "$ROOT/fixtures/f2"
