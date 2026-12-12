@@ -1,4 +1,4 @@
-## 0.7.1 — unreleased
+## 0.7.1 — 2026-12-12
 
 Dependency release: `@aestheticfunction/dspack-emit` `^0.10.0`. No generator code changes: the generation schema, the
 compiled context and prompts, the surface gates (S1–S3), the repair loop, the adapters, the theme compiler and every
